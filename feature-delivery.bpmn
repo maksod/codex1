@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  id="Definitions_1"
+  targetNamespace="http://example.com/bpmn/feature-delivery">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_1" name="I Do Holding + Subsidiaries" processRef="Process_1" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_1" name="Feature Delivery" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_GroupProduct" name="Group Product (CPO org)">
+        <bpmn:flowNodeRef>StartEvent_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_IntakeFeature</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_GroupPlatformEngineering" name="Group Platform Engineering (CTO org)">
+        <bpmn:flowNodeRef>Task_ArchitectureReview</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_SubsidiaryProductSquad" name="Subsidiary Product Squad (PM/BA/UX)">
+        <bpmn:flowNodeRef>Task_DefineRequirements</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_SubsidiaryEngineeringSquad" name="Subsidiary Engineering Squad (Tech Lead/BE/FE/Mobile)">
+        <bpmn:flowNodeRef>Task_Build</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_QACoE" name="QA CoE">
+        <bpmn:flowNodeRef>Task_Test</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_TestDecision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_SRE" name="SRE / DevOps">
+        <bpmn:flowNodeRef>Task_Deploy</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Security" name="Security (CISO)">
+        <bpmn:flowNodeRef>Task_SecurityReview</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_SecurityDecision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_CustomerSuccess" name="Customer Success">
+        <bpmn:flowNodeRef>Task_ReleaseNotes</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_1</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="StartEvent_1" name="Start">
+      <bpmn:outgoing>Flow_Start_To_Intake</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_IntakeFeature" name="Intake Feature Request">
+      <bpmn:incoming>Flow_Start_To_Intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_Intake_To_Define</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_DefineRequirements" name="Define Requirements">
+      <bpmn:incoming>Flow_Intake_To_Define</bpmn:incoming>
+      <bpmn:incoming>Flow_SecurityFail_To_Define</bpmn:incoming>
+      <bpmn:outgoing>Flow_Define_To_Architecture</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ArchitectureReview" name="Architecture Review">
+      <bpmn:incoming>Flow_Define_To_Architecture</bpmn:incoming>
+      <bpmn:outgoing>Flow_Architecture_To_Security</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_SecurityReview" name="Security Review">
+      <bpmn:incoming>Flow_Architecture_To_Security</bpmn:incoming>
+      <bpmn:outgoing>Flow_Security_To_Gateway</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_SecurityDecision" name="Security Review OK?">
+      <bpmn:incoming>Flow_Security_To_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_SecurityPass_To_Build</bpmn:outgoing>
+      <bpmn:outgoing>Flow_SecurityFail_To_Define</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_Build" name="Build">
+      <bpmn:incoming>Flow_SecurityPass_To_Build</bpmn:incoming>
+      <bpmn:incoming>Flow_TestFail_To_Build</bpmn:incoming>
+      <bpmn:outgoing>Flow_Build_To_Test</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Test" name="Test">
+      <bpmn:incoming>Flow_Build_To_Test</bpmn:incoming>
+      <bpmn:outgoing>Flow_Test_To_Gateway</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_TestDecision" name="Test OK?">
+      <bpmn:incoming>Flow_Test_To_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_TestPass_To_Deploy</bpmn:outgoing>
+      <bpmn:outgoing>Flow_TestFail_To_Build</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_Deploy" name="Deploy">
+      <bpmn:incoming>Flow_TestPass_To_Deploy</bpmn:incoming>
+      <bpmn:outgoing>Flow_Deploy_To_Release</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ReleaseNotes" name="Release Notes &amp; Enablement">
+      <bpmn:incoming>Flow_Deploy_To_Release</bpmn:incoming>
+      <bpmn:outgoing>Flow_Release_To_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_1" name="End">
+      <bpmn:incoming>Flow_Release_To_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_Start_To_Intake" sourceRef="StartEvent_1" targetRef="Task_IntakeFeature" />
+    <bpmn:sequenceFlow id="Flow_Intake_To_Define" sourceRef="Task_IntakeFeature" targetRef="Task_DefineRequirements" />
+    <bpmn:sequenceFlow id="Flow_Define_To_Architecture" sourceRef="Task_DefineRequirements" targetRef="Task_ArchitectureReview" />
+    <bpmn:sequenceFlow id="Flow_Architecture_To_Security" sourceRef="Task_ArchitectureReview" targetRef="Task_SecurityReview" />
+    <bpmn:sequenceFlow id="Flow_Security_To_Gateway" sourceRef="Task_SecurityReview" targetRef="Gateway_SecurityDecision" />
+    <bpmn:sequenceFlow id="Flow_SecurityPass_To_Build" sourceRef="Gateway_SecurityDecision" targetRef="Task_Build">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">approved</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_SecurityFail_To_Define" sourceRef="Gateway_SecurityDecision" targetRef="Task_DefineRequirements">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">rework</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Build_To_Test" sourceRef="Task_Build" targetRef="Task_Test" />
+    <bpmn:sequenceFlow id="Flow_Test_To_Gateway" sourceRef="Task_Test" targetRef="Gateway_TestDecision" />
+    <bpmn:sequenceFlow id="Flow_TestPass_To_Deploy" sourceRef="Gateway_TestDecision" targetRef="Task_Deploy">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">passed</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_TestFail_To_Build" sourceRef="Gateway_TestDecision" targetRef="Task_Build">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">failed</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Deploy_To_Release" sourceRef="Task_Deploy" targetRef="Task_ReleaseNotes" />
+    <bpmn:sequenceFlow id="Flow_Release_To_End" sourceRef="Task_ReleaseNotes" targetRef="EndEvent_1" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="Participant_1_di" bpmnElement="Participant_1">
+        <dc:Bounds x="100" y="120" width="1700" height="640" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_GroupProduct_di" bpmnElement="Lane_GroupProduct">
+        <dc:Bounds x="100" y="120" width="1700" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_GroupPlatformEngineering_di" bpmnElement="Lane_GroupPlatformEngineering">
+        <dc:Bounds x="100" y="200" width="1700" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_SubsidiaryProductSquad_di" bpmnElement="Lane_SubsidiaryProductSquad">
+        <dc:Bounds x="100" y="280" width="1700" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_SubsidiaryEngineeringSquad_di" bpmnElement="Lane_SubsidiaryEngineeringSquad">
+        <dc:Bounds x="100" y="360" width="1700" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_QACoE_di" bpmnElement="Lane_QACoE">
+        <dc:Bounds x="100" y="440" width="1700" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_SRE_di" bpmnElement="Lane_SRE">
+        <dc:Bounds x="100" y="520" width="1700" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Security_di" bpmnElement="Lane_Security">
+        <dc:Bounds x="100" y="600" width="1700" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_CustomerSuccess_di" bpmnElement="Lane_CustomerSuccess">
+        <dc:Bounds x="100" y="680" width="1700" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="180" y="142" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_IntakeFeature_di" bpmnElement="Task_IntakeFeature">
+        <dc:Bounds x="250" y="130" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_DefineRequirements_di" bpmnElement="Task_DefineRequirements">
+        <dc:Bounds x="430" y="290" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ArchitectureReview_di" bpmnElement="Task_ArchitectureReview">
+        <dc:Bounds x="620" y="210" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SecurityReview_di" bpmnElement="Task_SecurityReview">
+        <dc:Bounds x="820" y="610" width="160" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_SecurityDecision_di" bpmnElement="Gateway_SecurityDecision" isMarkerVisible="true">
+        <dc:Bounds x="1005" y="625" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Build_di" bpmnElement="Task_Build">
+        <dc:Bounds x="1120" y="370" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Test_di" bpmnElement="Task_Test">
+        <dc:Bounds x="1290" y="450" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_TestDecision_di" bpmnElement="Gateway_TestDecision" isMarkerVisible="true">
+        <dc:Bounds x="1460" y="465" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Deploy_di" bpmnElement="Task_Deploy">
+        <dc:Bounds x="1580" y="530" width="140" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ReleaseNotes_di" bpmnElement="Task_ReleaseNotes">
+        <dc:Bounds x="1750" y="690" width="170" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_1_di" bpmnElement="EndEvent_1">
+        <dc:Bounds x="1950" y="702" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_Start_To_Intake_di" bpmnElement="Flow_Start_To_Intake">
+        <di:waypoint x="216" y="160" />
+        <di:waypoint x="250" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Intake_To_Define_di" bpmnElement="Flow_Intake_To_Define">
+        <di:waypoint x="390" y="160" />
+        <di:waypoint x="430" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Define_To_Architecture_di" bpmnElement="Flow_Define_To_Architecture">
+        <di:waypoint x="590" y="320" />
+        <di:waypoint x="620" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Architecture_To_Security_di" bpmnElement="Flow_Architecture_To_Security">
+        <di:waypoint x="780" y="240" />
+        <di:waypoint x="820" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Security_To_Gateway_di" bpmnElement="Flow_Security_To_Gateway">
+        <di:waypoint x="980" y="640" />
+        <di:waypoint x="1005" y="650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SecurityPass_To_Build_di" bpmnElement="Flow_SecurityPass_To_Build">
+        <di:waypoint x="1055" y="650" />
+        <di:waypoint x="1120" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SecurityFail_To_Define_di" bpmnElement="Flow_SecurityFail_To_Define">
+        <di:waypoint x="1030" y="625" />
+        <di:waypoint x="510" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Build_To_Test_di" bpmnElement="Flow_Build_To_Test">
+        <di:waypoint x="1260" y="400" />
+        <di:waypoint x="1290" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Test_To_Gateway_di" bpmnElement="Flow_Test_To_Gateway">
+        <di:waypoint x="1430" y="480" />
+        <di:waypoint x="1460" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TestPass_To_Deploy_di" bpmnElement="Flow_TestPass_To_Deploy">
+        <di:waypoint x="1510" y="490" />
+        <di:waypoint x="1580" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TestFail_To_Build_di" bpmnElement="Flow_TestFail_To_Build">
+        <di:waypoint x="1460" y="465" />
+        <di:waypoint x="1190" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Deploy_To_Release_di" bpmnElement="Flow_Deploy_To_Release">
+        <di:waypoint x="1720" y="560" />
+        <di:waypoint x="1750" y="720" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Release_To_End_di" bpmnElement="Flow_Release_To_End">
+        <di:waypoint x="1920" y="720" />
+        <di:waypoint x="1950" y="720" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
